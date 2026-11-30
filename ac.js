@@ -283,7 +283,7 @@ go((e.state && e.state.v) || 'home', false);
 
 // ----- Главный экран -----
 function todaySub() {
-var list = todayList || (S.day === S.today ? S.items : null);
+var list = todayList || (S.today && S.day === S.today ? S.items : null);
 if (!list) return 'Расписание на день';
 var n = list.filter(function (s) { return isTrain(s) && CANCEL.indexOf(s.status) < 0; }).length;
 return n ? pl(n, 'тренировка', 'тренировки', 'тренировок') : 'Тренировок нет';
@@ -339,7 +339,7 @@ var badge = nd + np ? '<i class="' + (np && !nd ? 'plan' : 'ok') + '">' + (nd + 
 h += '<button class="' + cls + '" data-day="' + iso + '"><span class="n">' + d + '</span>' + badge + '</button>';
 }
 $('cGrid').innerHTML = h;
-$('cSum').textContent = list ? pl(done, 'проведена', 'проведено', 'проведено') + ' · ' + pl(plan, 'запланирована', 'запланировано', 'запланировано') : 'Загрузка…';
+$('cSum').textContent = list ? 'Проведено: ' + done + ' · запланировано: ' + plan : 'Загрузка…';
 renderCalDay();
 }
 function renderCalDay() {
