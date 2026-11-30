@@ -81,3 +81,65 @@ document.addEventListener('pointerdown', function (e) {
 if (!(e.target.closest && e.target.closest('.cl-row'))) close();
 });
 })();
+
+// ---------- Своя длительность ----------
+(function () {
+var st = document.createElement('style');
+st.textContent = '#fDurIn{width:110px;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:20px;text-align:center}' +
+'#fDurHint{font-size:12px;color:var(--muted);align-self:center}';
+document.head.appendChild(st);
+var dur = document.getElementById('fDur');
+if (!dur) return;
+var PRESETS = ['45', '60', '90'];
+
+function label(v) {
+v = Number(v);
+if (!v) return 'Своё…';
+if (v >= 60 && v % 60 === 0) return (v / 60) + ' ч';
+if (v > 60) return Math.floor(v / 60) + ' ч ' + (v % 60) + ' мин';
+return v + ' мин';
+}
+function hideInput() {
+var i = document.getElementById('fDurIn'), h = document.getElementById('fDurHint');
+if (i) i.remove(); if (h) h.remove();
+}
+function showInput(btn) {
+if (document.getElementById('fDurIn')) { document.getElementById('fDurIn').focus(); return; }
+var inp = document.createElement('input');
+inp.id = 'fDurIn'; inp.type = 'number'; inp.inputMode = 'numeric'; inp.min = '1'; inp.max = '600';
+inp.placeholder = 'минут'; inp.value = btn.dataset.v || '';
+var hint = document.createElement('span');
+hint.id = 'fDurHint'; hint.textContent = 'напр. 10, 30, 120 = 2 ч';
+inp.oninput = function () {
+var v = Math.max(0, Math.min(600, parseInt(inp.value, 10) || 0));
+btn.dataset.v = v ? String(v) : '';
+btn.textContent = label(v);
+};
+dur.appendChild(inp); dur.appendChild(hint);
+inp.focus();
+}
+function addCustom() {
+if (dur.querySelector('.dur-custom')) return;
+var b = document.createElement('button');
+b.type = 'button'; b.className = 'dur-custom'; b.dataset.v = '';
+b.textContent = 'Своё…';
+var cur = '';
+try { if (S.edit && PRESETS.indexOf(String(S.edit.dur)) < 0) cur = String(S.edit.dur || ''); } catch (e) {}
+if (cur && !dur.querySelector('button.on')) { b.dataset.v = cur; b.textContent = label(cur); b.classList.add('on'); }
+b.onclick = function () {
+dur.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b); });
+showInput(b);
+};
+dur.appendChild(b);
+}
+dur.addEventListener('click', function (e) {
+var t = e.target;
+if (t.tagName === 'BUTTON' && !t.classList.contains('dur-custom')) {
+hideInput();
+var c = dur.querySelector('.dur-custom');
+if (c && !c.dataset.v) c.textContent = 'Своё…';
+}
+});
+new MutationObserver(function () { addCustom(); }).observe(dur, { childList: true });
+addCustom();
+})();
