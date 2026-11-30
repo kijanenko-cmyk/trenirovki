@@ -144,19 +144,9 @@ new MutationObserver(function () { addCustom(); }).observe(dur, { childList: tru
 addCustom();
 })();
 
-// ---------- Деньги: автосумма и статистика ----------
+// ---------- Автосумма в форме ----------
 (function () {
-var st = document.createElement('style');
-st.textContent = '.money{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0}' +
-'.money .big{font-size:28px;font-weight:700}.money .lbl{font-size:13px;color:var(--muted)}' +
-'.money .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}' +
-'.money .split div{border-radius:10px;padding:10px}.money .tr{background:#e3f3e8}.money .gy{background:#f1edf6}' +
-'.money .split b{font-size:20px;display:block}.money .sub{font-size:13px;color:var(--muted);margin-top:8px}';
-document.head.appendChild(st);
-function fmt(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
 function prices() { try { return S.prices || {}; } catch (e) { return {}; } }
-
-// Автосумма в форме: при «Проведена» подставить цену, если поле пустое
 var auto = false;
 function fillPay() {
 var pay = document.getElementById('fPay'); if (!pay) return;
@@ -174,32 +164,290 @@ document.addEventListener('input', function (e) {
 if (e.target.id === 'fPay') auto = false;
 else if (e.target.matches && e.target.matches('.cl-row input')) setTimeout(fillPay, 0);
 });
-// Новая форма — сбросить признак автосуммы
 var sh = document.getElementById('shForm');
 if (sh) new MutationObserver(function () { if (sh.classList.contains('on')) { auto = false; setTimeout(fillPay, 50); } })
 .observe(sh, { attributes: true, attributeFilter: ['class'] });
-
-// Деньги в статистике
 var origApi = window.api;
 window.api = async function (fn) {
 var r = await origApi.apply(this, arguments);
 if (fn === 'getInit' && r && r.prices) { try { S.prices = r.prices; } catch (e) {} }
-if (fn === 'getMonthStats' && r && r.money) setTimeout(function () { showMoney(r.money); }, 0);
 return r;
 };
-// Цены загружаются при старте раньше этого файла — подтянуть их отдельно
 setTimeout(function () {
 try { if (!S.prices && localStorage.getItem('apiKey')) origApi('getInit').then(function (r) { if (r && r.prices) S.prices = r.prices; }).catch(function () {}); } catch (e) {}
 }, 1500);
-function showMoney(m) {
-var body = document.getElementById('sBody'); if (!body) return;
-var old = body.querySelector('.money'); if (old) old.remove();
-var pct = Math.round((m.share || 0.45) * 100);
-var d = document.createElement('div'); d.className = 'money';
-d.innerHTML = '<div class="lbl">Приход за месяц</div><div class="big">' + fmt(m.sum) + ' грн</div>' +
-'<div class="split"><div class="tr"><span class="lbl">Тренеру ' + pct + '%</span><b>' + fmt(m.trainer) + ' грн</b></div>' +
-'<div class="gy"><span class="lbl">Залу ' + (100 - pct) + '%</span><b>' + fmt(m.gym) + ' грн</b></div></div>' +
-'<div class="sub">' + m.paid + ' тренировок · ' + m.people + ' человеко-занятий · средний чек ' + fmt(m.avg) + ' грн</div>';
-body.insertBefore(d, body.firstChild);
+})();
+
+// ---------- Главный экран, календарь, заработок ----------
+(function () {
+var css = document.createElement('style');
+css.textContent = [
+'.tabs{display:none}',
+'#topbar{display:flex;align-items:center;height:52px;padding:0 6px}',
+'#topbar .bk{background:none;border:0;color:#fff;font-size:30px;width:44px;height:44px;line-height:1;padding:0 0 4px}',
+'#topbar .tt{flex:1;font-size:18px;font-weight:600;text-align:center;margin-right:44px;color:#fff}',
+'#topbar.home .bk{visibility:hidden}',
+'.hello{margin:8px 2px 16px}.hello b{font-size:24px;display:block}.hello span{color:var(--muted);font-size:15px}',
+'.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}',
+'.tile{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 14px;text-align:left;min-height:124px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 2px 10px rgba(69,51,90,.07);font-family:inherit;color:var(--ink);cursor:pointer}',
+'.tile:active{transform:scale(.97)}',
+'.tile .ic{width:44px;height:44px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:23px}',
+'.tile b{font-size:17px;display:block;margin-top:10px}',
+'.tile small{color:var(--muted);font-size:13px;display:block;margin-top:2px}',
+'.tile.wide{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:flex-start;min-height:0;gap:14px;background:var(--acc);border-color:var(--acc);color:#fff}',
+'.tile.wide b{margin:0}.tile.wide small{color:#d9cfe6}',
+'.mnav{display:flex;align-items:center;gap:8px;margin-bottom:10px}.mnav b{flex:1;text-align:center;font-size:19px}',
+'.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:8px 6px}',
+'.cal .wd{text-align:center;font-size:12px;color:var(--muted);padding:2px 0 6px}',
+'.cal .dd{min-height:58px;border-radius:12px;border:0;background:none;display:flex;flex-direction:column;align-items:center;padding:5px 0 4px;font-size:16px;color:var(--ink);font-family:inherit;cursor:pointer}',
+'.cal .dd .n{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}',
+'.cal .dd.we .n{color:#a0597a}',
+'.cal .dd.today .n{background:var(--acc);color:#fff;font-weight:600}',
+'.cal .dd.sel{background:#ece5f5}',
+'.cal .dd i{font-style:normal;font-size:11px;font-weight:600;margin-top:3px;padding:1px 7px;border-radius:9px}',
+'.cal .dd i.ok{background:var(--okbg);color:var(--ok)}.cal .dd i.plan{background:var(--planbg);color:var(--plan)}',
+'.dlist{margin-top:14px}.dlist h4{margin:0 0 8px;font-size:17px}',
+'.dit{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-left:4px solid var(--acc2);border-radius:10px;padding:9px 10px;margin-bottom:6px;cursor:pointer}',
+'.dit .tm{font-weight:600;width:46px;flex:none}.dit .bd{flex:1}.dit small{display:block;color:var(--muted);font-size:13px;margin-top:2px}',
+'.dit.ok{border-left-color:var(--ok)}.dit.no{border-left-color:var(--no);opacity:.75}.dit.mv{border-left-color:var(--mv)}.dit.plan{border-left-color:var(--plan)}.dit.hid{border-left-color:#bbb;color:var(--muted)}',
+'.money{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 12px}',
+'.money .big{font-size:30px;font-weight:700}.money .lbl{font-size:13px;color:var(--muted)}',
+'.money .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}',
+'.money .split div{border-radius:12px;padding:10px}.money .tr{background:var(--okbg)}.money .gy{background:#f1edf6}',
+'.money .split b{font-size:20px;display:block}.money .sub{font-size:13px;color:var(--muted);margin-top:8px}',
+'.box{background:#fff;border:1px solid var(--line);border-radius:16px;margin:0 0 12px;overflow:hidden}',
+'.box h4{margin:0;padding:12px 14px 8px;font-size:16px}',
+'.mrow{display:grid;grid-template-columns:1.1fr 1fr 1fr 1fr;gap:4px;padding:10px 14px;font-size:14px;border-top:1px solid var(--line);text-align:right;cursor:pointer}',
+'.mrow>:first-child{text-align:left}.mrow.h{font-size:12px;color:var(--muted);cursor:default}.mrow.t{font-weight:700;cursor:default}.mrow.cur{background:#f4f0f9}',
+'.prow{display:flex;align-items:center;gap:8px;padding:11px 14px;border-top:1px solid var(--line)}',
+'.prow .nm{flex:1}.prow .nm small{display:block;color:var(--muted);font-size:12px}',
+'.prow .pv{font-weight:700;font-size:17px}.prow input{width:86px;padding:7px 8px;text-align:right}',
+'.hint{color:var(--muted);font-size:13px;padding:0 4px 12px}'
+].join('\n');
+document.head.appendChild(css);
+
+var MN = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+var WDS = ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+var TITLES = { home: 'Тренировки', day: 'День', cal: 'Календарь', clients: 'Клиенты', earn: 'Заработок', stats: 'Статистика' };
+var CANCEL = ['Отмена', 'Перенос', 'Не пришла', 'Скрыто'];
+function fmt(n) { return String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
+function pl(n, a, b, c) { var m = n % 10, h = n % 100; return n + ' ' + (m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c); }
+function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+function pad(n) { return (n < 10 ? '0' : '') + n; }
+function todayIso() { if (S.today) return S.today; var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function ymShift(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); }
+function ymTitle(ym) { return MN[+ym.slice(5, 7) - 1] + ' ' + ym.slice(0, 4); }
+function isTrain(s) { return TRAIN_TYPES.indexOf(s.type) >= 0; }
+function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lss(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+async function cached(fn, arg) {
+var k = 'c2:' + fn + ':' + (arg || '');
+try { var r = arg === undefined ? await api(fn) : await api(fn, arg); lss(k, JSON.stringify(r)); return r; }
+catch (e) { var c = lsg(k); if (c) { setOffline(true); return JSON.parse(c); } throw e; }
 }
+
+// Шапка с кнопкой «назад» и разделы
+var hdr = document.querySelector('header');
+var tb = document.createElement('div'); tb.id = 'topbar'; tb.className = 'home';
+tb.innerHTML = '<button class="bk" aria-label="Назад">‹</button><div class="tt">Тренировки</div>';
+hdr.appendChild(tb);
+var main = $('main');
+function sec(id, html) { var s = document.createElement('section'); s.id = id; s.hidden = true; s.innerHTML = html; main.insertBefore(s, main.firstChild); }
+sec('v-earn', '<div class="mnav"><button class="btn" data-em="-1">‹</button><b id="eTitle"></b><button class="btn" data-em="1">›</button></div><div id="eBody"></div>');
+sec('v-cal', '<div class="mnav"><button class="btn" data-cm="-1">‹</button><b id="cTitle"></b><button class="btn" data-cm="1">›</button></div><div class="muted" id="cSum" style="text-align:center;margin:-4px 0 10px"></div><div class="cal" id="cGrid"></div><div class="dlist" id="cDay"></div>');
+sec('v-home', '<div class="hello"><b>Привет, Ангелина!</b><span id="hDate"></span></div><div class="tiles" id="tiles"></div>');
+
+var cur = 'home', todayList = null, earn = null;
+try { earn = JSON.parse(lsg('c2:getEarnings:') || 'null'); } catch (e) {}
+
+function go(v, push) {
+cur = v;
+['home', 'cal', 'earn'].forEach(function (x) { $('v-' + x).hidden = x !== v; });
+if (v === 'day' || v === 'clients' || v === 'stats') document.querySelector('.tabs button[data-v="' + v + '"]').click();
+else { ['day', 'clients', 'stats'].forEach(function (x) { $('v-' + x).hidden = true; }); $('fab').style.display = 'none'; }
+tb.className = v === 'home' ? 'home' : '';
+tb.querySelector('.tt').textContent = TITLES[v];
+if (v === 'home') renderHome();
+if (v === 'cal') loadCal();
+if (v === 'earn') loadEarn();
+if (push !== false) { try { history.pushState({ v: v }, ''); } catch (e) {} }
+window.scrollTo(0, 0);
+}
+tb.querySelector('.bk').onclick = function () {
+if (history.state && history.state.v && history.state.v !== 'home') history.back(); else go('home', false);
+};
+window.addEventListener('popstate', function (e) {
+document.querySelectorAll('.sheet.on').forEach(function (s) { s.classList.remove('on'); });
+go((e.state && e.state.v) || 'home', false);
+});
+
+// ----- Главный экран -----
+function todaySub() {
+var list = todayList || (S.day === S.today ? S.items : null);
+if (!list) return 'Расписание на день';
+var n = list.filter(function (s) { return isTrain(s) && CANCEL.indexOf(s.status) < 0; }).length;
+return n ? pl(n, 'тренировка', 'тренировки', 'тренировок') : 'Тренировок нет';
+}
+function earnSub() {
+if (!earn) return 'Приход, доля, цены';
+var ym = todayIso().slice(0, 7), m = earn.months.filter(function (x) { return x.ym === ym; })[0];
+return MN[+ym.slice(5, 7) - 1] + ': ' + fmt(m ? m.trainer : 0) + ' грн';
+}
+function tile(v, ic, bg, title, sub, cls) {
+return '<button class="tile ' + (cls || '') + '" data-go="' + v + '"><span class="ic" style="background:' + bg + '">' + ic + '</span>' +
+'<span><b>' + title + '</b><small>' + sub + '</small></span></button>';
+}
+function renderHome() {
+var d = new Date(todayIso() + 'T12:00:00');
+$('hDate').textContent = cap(WD[d.getDay()]) + ', ' + d.getDate() + ' ' + MON[d.getMonth()];
+$('tiles').innerHTML =
+tile('new', '＋', 'rgba(255,255,255,.18)', 'Новая запись', 'Записать тренировку', 'wide') +
+tile('day', '🕘', '#e5edfb', 'Сегодня', todaySub()) +
+tile('cal', '📅', '#efe9f6', 'Календарь', 'Весь месяц по дням') +
+tile('clients', '👥', '#fff3d6', 'Клиенты', (S.clients && S.clients.length ? S.clients.length + ' в базе' : 'Список и карточки')) +
+tile('earn', '💰', '#e3f3e8', 'Заработок', earnSub()) +
+tile('stats', '📊', '#fbe4e2', 'Статистика', 'Отмены, дни, топ');
+}
+
+// ----- Календарь -----
+var calYm = null, calSel = null, monthData = {};
+async function loadCal() {
+if (!calYm) calYm = todayIso().slice(0, 7);
+if (!calSel || calSel.slice(0, 7) !== calYm) calSel = todayIso().slice(0, 7) === calYm ? todayIso() : calYm + '-01';
+renderCal();
+var ym = calYm;
+try { monthData[ym] = await cached('getMonth', ym); if (ym === calYm && cur === 'cal') renderCal(); } catch (e) {}
+}
+function byDay() {
+var o = {}; (monthData[calYm] || []).forEach(function (s) { (o[s.date] = o[s.date] || []).push(s); }); return o;
+}
+function renderCal() {
+var list = monthData[calYm], bd = byDay();
+var y = +calYm.slice(0, 4), m = +calYm.slice(5, 7) - 1;
+$('cTitle').textContent = ymTitle(calYm);
+var off = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate(), t = todayIso();
+var h = WDS.map(function (w) { return '<div class="wd">' + w + '</div>'; }).join(''), done = 0, plan = 0;
+for (var i = 0; i < off; i++) h += '<div></div>';
+for (var d = 1; d <= days; d++) {
+var iso = calYm + '-' + pad(d), arr = (bd[iso] || []).filter(isTrain);
+var nd = arr.filter(function (s) { return s.status === 'Проведена'; }).length;
+var np = arr.filter(function (s) { return s.status === 'Запланирована'; }).length;
+done += nd; plan += np;
+var wd = (off + d - 1) % 7;
+var cls = 'dd' + (wd >= 5 ? ' we' : '') + (iso === t ? ' today' : '') + (iso === calSel ? ' sel' : '');
+var badge = nd + np ? '<i class="' + (np && !nd ? 'plan' : 'ok') + '">' + (nd + np) + '</i>' : '';
+h += '<button class="' + cls + '" data-day="' + iso + '"><span class="n">' + d + '</span>' + badge + '</button>';
+}
+$('cGrid').innerHTML = h;
+$('cSum').textContent = list ? pl(done, 'проведена', 'проведено', 'проведено') + ' · ' + pl(plan, 'запланирована', 'запланировано', 'запланировано') : 'Загрузка…';
+renderCalDay();
+}
+function renderCalDay() {
+var arr = (byDay()[calSel] || []).slice().sort(function (a, b) { return (a.time || '').localeCompare(b.time || ''); });
+var d = new Date(calSel + 'T12:00:00');
+var html = '<h4>' + cap(WD[d.getDay()]) + ', ' + d.getDate() + ' ' + MON[d.getMonth()] + '</h4>';
+html += arr.map(function (s) {
+var who = s.clients.length ? s.clients.join(', ') : (s.note || s.type);
+var meta = s.type === 'Заметка' ? 'Заметка' : [s.type, s.dur + ' мин', s.pay ? s.pay + ' грн' : ''].filter(Boolean).join(' · ');
+var chip = s.status ? '<span class="chip c-' + sc(s.status) + '">' + esc(s.status) + '</span>' : '';
+return '<div class="dit ' + (s.status ? sc(s.status) : 'hid') + '" data-open="' + s.date + '"><span class="tm">' + esc(s.time || '📝') + '</span>' +
+'<div class="bd">' + esc(who) + chip + '<small>' + esc(meta) + '</small></div></div>';
+}).join('') || '<div class="muted" style="padding:6px 2px 10px">Записей нет</div>';
+html += '<div class="row" style="margin-top:8px"><button class="btn" data-open="' + calSel + '">Открыть день</button><button class="btn p" data-add="' + calSel + '">+ Запись</button></div>';
+$('cDay').innerHTML = html;
+}
+
+// ----- Заработок -----
+var earnYm = null, editing = null;
+async function loadEarn() {
+if (!earnYm) earnYm = todayIso().slice(0, 7);
+editing = null; renderEarn();
+try { earn = await cached('getEarnings'); if (cur === 'earn') renderEarn(); } catch (e) {}
+}
+function renderEarn() {
+$('eTitle').textContent = ymTitle(earnYm);
+if (!earn) { $('eBody').innerHTML = '<div class="muted" style="text-align:center;padding:20px">Загрузка…</div>'; return; }
+var pct = Math.round(earn.share * 100);
+var mo = earn.months.filter(function (x) { return x.ym === earnYm; })[0] || { count: 0, people: 0, sum: 0, trainer: 0, gym: 0, avg: 0 };
+var h = '<div class="money"><div class="lbl">Приход за месяц</div><div class="big">' + fmt(mo.sum) + ' грн</div>' +
+'<div class="split"><div class="tr"><span class="lbl">Ангелине ' + pct + '%</span><b>' + fmt(mo.trainer) + ' грн</b></div>' +
+'<div class="gy"><span class="lbl">Залу ' + (100 - pct) + '%</span><b>' + fmt(mo.gym) + ' грн</b></div></div>' +
+'<div class="sub">' + pl(mo.count, 'тренировка', 'тренировки', 'тренировок') + ' · ' + mo.people + ' чел.-занятий · средний чек ' + fmt(mo.avg) + ' грн</div></div>';
+var tot = { sum: 0, trainer: 0, gym: 0 };
+h += '<div class="box"><h4>По месяцам</h4><div class="mrow h"><span>Месяц</span><span>Приход</span><span>Ангелине</span><span>Залу</span></div>' +
+earn.months.map(function (x) {
+tot.sum += x.sum; tot.trainer += x.trainer; tot.gym += x.gym;
+return '<div class="mrow' + (x.ym === earnYm ? ' cur' : '') + '" data-ym="' + x.ym + '"><span>' + MN[+x.ym.slice(5, 7) - 1].slice(0, 3) + ' ' + x.ym.slice(2, 4) + '</span><span>' + fmt(x.sum) + '</span><span>' + fmt(x.trainer) + '</span><span>' + fmt(x.gym) + '</span></div>';
+}).join('') +
+'<div class="mrow t"><span>Всего</span><span>' + fmt(tot.sum) + '</span><span>' + fmt(tot.trainer) + '</span><span>' + fmt(tot.gym) + '</span></div></div>';
+h += '<div class="box"><h4>Цены</h4>' + earn.prices.map(function (p) {
+var per = /Персональ/.test(p.type) ? 'за занятие' : 'с человека';
+var val = editing === 'p:' + p.type
+? '<input type="number" inputmode="numeric" id="eIn" value="' + p.price + '"><button class="btn sm p" data-save-price="' + esc(p.type) + '">OK</button>'
+: '<span class="pv">' + fmt(p.price) + ' грн</span><button class="btn sm" data-edit="p:' + esc(p.type) + '">Изменить</button>';
+return '<div class="prow"><div class="nm">' + esc(p.type) + '<small>' + per + '</small></div>' + val + '</div>';
+}).join('');
+h += '<div class="prow"><div class="nm">Доля Ангелины<small>остальное — залу</small></div>' + (editing === 'share'
+? '<input type="number" inputmode="numeric" id="eIn" value="' + pct + '"><button class="btn sm p" data-save-share>OK</button>'
+: '<span class="pv">' + pct + '%</span><button class="btn sm" data-edit="share">Изменить</button>') + '</div></div>';
+h += '<div class="hint">Новая цена действует для новых тренировок. Прошлые месяцы не пересчитываются.</div>';
+$('eBody').innerHTML = h;
+var inp = $('eIn'); if (inp) { inp.focus(); inp.select(); }
+}
+async function savePrice(type) {
+var v = parseInt($('eIn').value, 10);
+if (!(v > 0)) { toast('Введите цену'); return; }
+busy(true);
+try { earn = await api('updatePrice', type, v); try { S.prices[type] = v; } catch (e) {} editing = null; renderEarn(); toast('Цена сохранена'); }
+catch (e) {} finally { busy(false); }
+}
+async function saveShare() {
+var v = parseInt($('eIn').value, 10);
+if (!(v > 0 && v < 100)) { toast('Введите процент от 1 до 99'); return; }
+busy(true);
+try { earn = await api('setShare', v / 100); editing = null; renderEarn(); toast('Доля сохранена'); }
+catch (e) {} finally { busy(false); }
+}
+
+// ----- Нажатия -----
+main.addEventListener('click', function (e) {
+var t = e.target.closest ? e.target.closest('[data-go],[data-cm],[data-day],[data-open],[data-add],[data-em],[data-ym],[data-edit],[data-save-price],[data-save-share]') : null;
+if (!t) return;
+var ds = t.dataset;
+if (ds.go) {
+if (ds.go === 'new') { openForm(); return; }
+go(ds.go);
+if (ds.go === 'day') goToday();
+} else if (ds.cm) { calYm = ymShift(calYm, +ds.cm); calSel = null; loadCal(); }
+else if (ds.day) { calSel = ds.day; renderCal(); }
+else if (ds.open) { go('day'); setDay(ds.open); }
+else if (ds.add) { go('day'); setDay(ds.add); openForm(); }
+else if (ds.em) { earnYm = ymShift(earnYm, +ds.em); renderEarn(); }
+else if (ds.ym) { earnYm = ds.ym; renderEarn(); window.scrollTo(0, 0); }
+else if (ds.edit) { editing = ds.edit; renderEarn(); }
+else if (ds.savePrice) savePrice(ds.savePrice);
+else if (t.hasAttribute('data-save-share')) saveShare();
+});
+main.addEventListener('keydown', function (e) {
+if (e.key === 'Enter' && e.target.id === 'eIn') { var b = e.target.parentNode.querySelector('[data-save-price],[data-save-share]'); if (b) b.click(); }
+});
+
+// Следим за данными: сегодняшний день и заработок для плиток
+var prevApi = window.api;
+window.api = async function (fn, a) {
+var r = await prevApi.apply(this, arguments);
+if (fn === 'getDay' && a && a === S.today) { todayList = r; if (cur === 'home') renderHome(); }
+if (fn === 'getInit' && cur === 'home') renderHome();
+return r;
+};
+var tries = 0, iv = setInterval(function () {
+if (S.today || ++tries > 40) {
+clearInterval(iv);
+if (cur === 'home') renderHome();
+if (S.today) cached('getEarnings').then(function (r) { earn = r; if (cur === 'home') renderHome(); }).catch(function () {});
+}
+}, 500);
+
+try { history.replaceState({ v: 'home' }, ''); } catch (e) {}
+go('home', false);
 })();
