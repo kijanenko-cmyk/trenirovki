@@ -448,6 +448,48 @@ if (S.today) cached('getEarnings').then(function (r) { earn = r; if (cur === 'ho
 }
 }, 500);
 
-try { history.replaceState({ v: 'home' }, ''); } catch (e) {}
+window.UI = { loadCal: loadCal, loadEarn: loadEarn, renderHome: renderHome, editing: function () { return editing; } }; try { history.replaceState({ v: 'home' }, ''); } catch (e) {}
 go('home', false);
+})();
+
+// ---------- Обновление данных ----------
+(function () {
+var st = document.createElement('style');
+st.textContent = '#topbar{position:relative}#topbar .rf{position:absolute;right:6px;top:4px;background:none;border:0;color:#fff;font-size:24px;width:44px;height:44px}' +
+'#topbar .rf.spin{animation:rfspin .8s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}';
+document.head.appendChild(st);
+var tb = document.getElementById('topbar'); if (!tb || !window.UI) return;
+var btn = document.createElement('button'); btn.className = 'rf'; btn.setAttribute('aria-label', 'Обновить'); btn.textContent = '⟳';
+tb.appendChild(btn);
+var last = Date.now(), running = false;
+function view() { return ['home', 'day', 'cal', 'earn', 'clients', 'stats'].filter(function (x) { var e = document.getElementById('v-' + x); return e && !e.hidden; })[0] || 'home'; }
+function sheetOpen() { return !!document.querySelector('.sheet.on'); }
+function typing() { var a = document.activeElement; return a && /INPUT|TEXTAREA|SELECT/.test(a.tagName); }
+async function refresh(mode) { // mode: 'manual' | 'wake' | 'timer'
+if (running) return; running = true; btn.classList.add('spin');
+try {
+var v = view();
+if (mode !== 'timer' || v === 'home') {
+var r = await api('getInit');
+S.today = r.today; S.clients = r.clients; if (r.prices) S.prices = r.prices;
+try { fillClientList(); } catch (e) {}
+}
+if (v === 'day' && S.day) { S.items = await api('getDay', S.day); if (!sheetOpen()) renderDay(); }
+else if (v === 'home') { if (S.today) await api('getDay', S.today); await UI.loadEarn(); UI.renderHome(); }
+else if (v === 'cal') await UI.loadCal();
+else if (v === 'earn') { if (!UI.editing()) await UI.loadEarn(); }
+else if (v === 'clients' && mode !== 'timer') await loadClients();
+else if (v === 'stats' && mode !== 'timer') await loadStats();
+last = Date.now();
+if (mode === 'manual') toast('Обновлено');
+} catch (e) {} finally { running = false; btn.classList.remove('spin'); }
+}
+btn.onclick = function () { refresh('manual'); };
+function auto(mode) { if (document.hidden || sheetOpen() || typing() || !navigator.onLine || !localStorage.getItem('apiKey')) return; refresh(mode); }
+// Раз в минуту, пока приложение открыто
+setInterval(function () { if (Date.now() - last >= 60000) auto('timer'); }, 15000);
+// Когда вернулись в приложение или появился интернет
+document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - last > 15000) auto('wake'); });
+window.addEventListener('focus', function () { if (Date.now() - last > 15000) auto('wake'); });
+window.addEventListener('online', function () { auto('wake'); });
 })();
