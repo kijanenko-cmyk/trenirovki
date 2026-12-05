@@ -493,3 +493,104 @@ document.addEventListener('visibilitychange', function () { if (!document.hidden
 window.addEventListener('focus', function () { if (Date.now() - last > 15000) auto('wake'); });
 window.addEventListener('online', function () { auto('wake'); }); var ps = document.createElement('style'); ps.textContent = '#ptr{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 56px);transform:translate(-50%,0);width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.25);color:var(--acc);font-size:22px;display:flex;align-items:center;justify-content:center;opacity:0;z-index:15;pointer-events:none;transition:opacity .2s}'; document.head.appendChild(ps); var ptr = document.createElement('div'); ptr.id = 'ptr'; ptr.textContent = '⟳'; document.body.appendChild(ptr); var y0 = null, dy = 0; document.addEventListener('touchstart', function (e) { y0 = (window.scrollY <= 0 && !sheetOpen() && e.touches.length === 1) ? e.touches[0].clientY : null; dy = 0; }, { passive: true }); document.addEventListener('touchmove', function (e) { if (y0 === null) return; dy = e.touches[0].clientY - y0; if (dy <= 0 || window.scrollY > 0) { ptr.style.opacity = 0; return; } var d = Math.min(dy, 140); ptr.style.transform = 'translate(-50%,' + (d * 0.5) + 'px) rotate(' + (d * 3) + 'deg)'; ptr.style.opacity = Math.min(1, d / 80); }, { passive: true }); document.addEventListener('touchend', function () { if (y0 !== null && dy > 90) refresh('manual'); y0 = null; dy = 0; ptr.style.transform = 'translate(-50%,0)'; ptr.style.opacity = 0; }, { passive: true });
 })();
+
+// ---------- Восстановление кода по почте ----------
+(function () {
+var lg = document.getElementById('login'); if (!lg) return;
+var st = document.createElement('style');
+st.textContent = '#lgForgot{background:none!important;border:0;color:#d9cfe6!important;font-size:15px!important;text-decoration:underline;padding:4px!important;font-weight:400!important}' +
+'#lgRec{display:none;flex-direction:column;align-items:center;gap:10px}#lgRec input{letter-spacing:0!important;font-size:17px!important;width:260px!important}';
+document.head.appendChild(st);
+var a = document.createElement('button'); a.id = 'lgForgot'; a.textContent = 'Забыли код?';
+var box = document.createElement('div'); box.id = 'lgRec';
+box.innerHTML = '<div>Введите вашу почту — код придёт письмом</div><input id="lgMail" type="email" inputmode="email" autocomplete="email" placeholder="почта@gmail.com">' +
+'<button id="lgSend">Отправить код</button><small id="lgRecMsg"></small>';
+lg.appendChild(a); lg.appendChild(box);
+a.onclick = function () { box.style.display = 'flex'; a.style.display = 'none'; document.getElementById('lgMail').focus(); };
+document.getElementById('lgSend').onclick = async function () {
+var em = document.getElementById('lgMail').value.trim(), msg = document.getElementById('lgRecMsg');
+if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg.textContent = 'Введите правильную почту'; return; }
+msg.textContent = 'Отправляю…';
+try {
+var r = await fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ fn: 'recoverCode', args: [em] }) });
+var j = await r.json();
+msg.textContent = j.ok ? 'Если эта почта привязана к приложению, письмо с кодом придёт в течение минуты. Проверьте и «Спам».' : 'Не получилось, попробуйте позже';
+} catch (e) { msg.textContent = 'Нет интернета'; }
+};
+})();
+
+// ---------- Вся база в телефоне (просмотр без интернета) ----------
+(function () {
+var SNAP = 'snap:v1', snap = null;
+try { snap = JSON.parse(localStorage.getItem(SNAP) || 'null'); } catch (e) {}
+function save(s) { snap = s; try { localStorage.setItem(SNAP, JSON.stringify(s)); } catch (e) {} }
+var WRITES = ['saveSession', 'setStatus', 'deleteSession', 'addClient', 'updateClient', 'updatePrice', 'setShare'];
+var LOCAL = ['getInit', 'getDay', 'getMonth', 'getMonthStats', 'getEarnings', 'getClients', 'getClientCard'];
+var prevApi = window.api, lastSnap = 0, loading = false;
+
+async function refreshSnap() {
+if (loading || !navigator.onLine || !localStorage.getItem('apiKey')) return;
+loading = true;
+try { var s = await prevApi('getSnapshot'); if (s && s.trains) { save(s); lastSnap = Date.now(); } } catch (e) {} finally { loading = false; }
+}
+function banner() {
+var b = document.getElementById('offline');
+if (b && snap) b.textContent = 'Нет интернета — данные сохранены на телефоне ' + snap.at;
+}
+
+// --- расчёты по сохранённой копии (как на сервере) ---
+function num(p) { var s = String(p == null ? '' : p).replace(/\s/g, '').replace(',', '.'); return s === '' || isNaN(+s) ? null : +s; }
+function sum(s) {
+if (s.status !== 'Проведена') return 0;
+var p = num(s.pay); if (p !== null) return p;
+var pr = snap.prices[s.type]; return pr ? pr * Math.max(1, s.clients.length) : 0;
+}
+function mins(t) { var m = String(t || '').match(/^(\d{1,2}):(\d{2})/); return m ? +m[1] * 60 + +m[2] : 0; }
+function local(fn, a) {
+var T = snap.trains, today = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+var tIso = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+if (fn === 'getInit') return { today: tIso, clients: snap.clients.filter(function (c) { return c.active; }).map(function (c) { return c.name; }).sort(function (x, y) { return x.localeCompare(y, 'ru'); }), types: snap.types, statuses: snap.statuses, methods: snap.methods, prices: snap.prices };
+if (fn === 'getDay') return T.filter(function (s) { return s.date === a; }).sort(function (x, y) { return mins(x.time) - mins(y.time); });
+if (fn === 'getMonth') return T.filter(function (s) { return s.date.slice(0, 7) === a; }).sort(function (x, y) { return (x.date + x.time).localeCompare(y.date + y.time); });
+if (fn === 'getClients') return snap.clients.slice().sort(function (x, y) { return x.name.localeCompare(y.name, 'ru'); });
+if (fn === 'getClientCard') {
+var c = snap.clients.filter(function (x) { return x.name === a; })[0]; if (!c) throw new Error('Клиент не найден');
+var h = T.filter(function (s) { return s.clients.indexOf(a) >= 0; }).sort(function (x, y) { return (y.date + y.time).localeCompare(x.date + x.time); });
+var cnt = {}; h.forEach(function (s) { cnt[s.status] = (cnt[s.status] || 0) + 1; });
+return Object.assign({}, c, { stats: cnt, history: h.slice(0, 15) });
+}
+if (fn === 'getEarnings') {
+var by = {};
+T.forEach(function (s) { var m = sum(s); if (!(m > 0) || !s.date) return; var k = s.date.slice(0, 7); var o = by[k] || (by[k] = { ym: k, count: 0, people: 0, sum: 0 }); o.count++; o.people += Math.max(1, s.clients.length); o.sum += m; });
+return { share: snap.share, prices: snap.priceList, months: Object.keys(by).sort().reverse().map(function (k) { var o = by[k]; o.trainer = Math.round(o.sum * snap.share); o.gym = o.sum - o.trainer; o.avg = Math.round(o.sum / o.count); return o; }) };
+}
+if (fn === 'getMonthStats') {
+var list = T.filter(function (s) { return s.date.slice(0, 7) === a && s.type !== 'Заметка'; });
+var bs = {}, bc = {}, wd = [0, 0, 0, 0, 0, 0, 0], tot = 0, ppl = 0, paid = 0;
+list.forEach(function (s) {
+bs[s.status] = (bs[s.status] || 0) + 1;
+var m = sum(s); if (m > 0) { tot += m; paid++; ppl += Math.max(1, s.clients.length); }
+if (s.status === 'Проведена') { s.clients.forEach(function (n) { bc[n] = (bc[n] || 0) + 1; }); wd[(new Date(s.date + 'T12:00:00').getDay() + 6) % 7]++; }
+});
+var tr = Math.round(tot * snap.share);
+return { total: list.length, byStatus: bs, byWeekday: wd,
+top: Object.keys(bc).map(function (k) { return [k, bc[k]]; }).sort(function (x, y) { return y[1] - x[1]; }).slice(0, 10),
+money: { sum: tot, trainer: tr, gym: tot - tr, share: snap.share, people: ppl, paid: paid, avg: paid ? Math.round(tot / paid) : 0 } };
+}
+}
+
+window.api = async function (fn, a) {
+if (snap && LOCAL.indexOf(fn) >= 0 && !navigator.onLine) { setOffline(true); banner(); return local(fn, a); }
+try {
+var r = await prevApi.apply(this, arguments);
+if (WRITES.indexOf(fn) >= 0) setTimeout(refreshSnap, 500);
+else if (Date.now() - lastSnap > 5 * 60000) setTimeout(refreshSnap, 1500);
+return r;
+} catch (e) {
+if (snap && LOCAL.indexOf(fn) >= 0 && String(e && e.message) !== 'BADKEY') { setOffline(true); banner(); return local(fn, a); }
+throw e;
+}
+};
+window.addEventListener('online', function () { setTimeout(refreshSnap, 1000); });
+setTimeout(refreshSnap, 3000);
+})();
