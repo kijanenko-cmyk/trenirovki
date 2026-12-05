@@ -594,3 +594,22 @@ throw e;
 window.addEventListener('online', function () { setTimeout(refreshSnap, 1000); });
 setTimeout(refreshSnap, 3000);
 })();
+
+// ---------- Выход из приложения ----------
+(function () {
+var home = document.getElementById('v-home'); if (!home) return;
+var st = document.createElement('style');
+st.textContent = '#logout{display:block;margin:28px auto 8px;background:none;border:1px solid var(--line);border-radius:20px;padding:10px 22px;color:var(--muted);font-size:15px;font-family:inherit}';
+document.head.appendChild(st);
+var b = document.createElement('button'); b.id = 'logout'; b.textContent = 'Выйти из приложения';
+home.appendChild(b);
+b.onclick = function () {
+if (!confirm('Выйти из приложения?\nДля входа снова понадобится код доступа. Сохранённые на телефоне данные будут удалены.')) return;
+try {
+var del = [];
+for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k === 'apiKey' || k === 'snap:v1' || k.indexOf('c2:') === 0 || k.indexOf('c:') === 0) del.push(k); }
+del.forEach(function (k) { localStorage.removeItem(k); });
+} catch (e) {}
+location.reload();
+};
+})();
