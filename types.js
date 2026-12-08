@@ -57,19 +57,32 @@ document.querySelectorAll('.igRow:not(.igClub)').forEach(function (r) {
 });
 var lgn = document.getElementById('login');
 if (lgn) { var li = document.createElement('a'); li.className = 'lgIg'; li.href = CLUB; li.target = '_blank'; li.rel = 'noopener'; li.innerHTML = IGS + '@belyi_lotos8'; lgn.appendChild(li); }
-// Редактирование ссылок Instagram в «Настройках» (сохраняются на этом телефоне)
-function igUrl(v) { v = (v || '').trim(); if (!v) return ''; if (/^https?:\/\//i.test(v)) return v; v = v.replace(/^@/, '').replace(/^(www\.)?instagram\.com\//i, '').replace(/\/+$/, ''); return 'https://www.instagram.com/' + v + '/'; }
+// Ссылки Instagram: хранятся на сервере (общие для всех телефонов), на телефоне — копия
+function igUrl(v) {
+ v = (v || '').trim(); if (!v) return '';
+ var m = v.match(/instagram\.com\/([A-Za-z0-9._]+)/i);
+ var h = m ? m[1] : v.replace(/^@/, '').replace(/[\/?#].*$/, '');
+ return /^[A-Za-z0-9._]+$/.test(h) ? 'https://www.instagram.com/' + h + '/' : null;
+}
 function igNick(u) { var m = (u || '').match(/instagram\.com\/([^\/?#]+)/i); return m ? '@' + m[1] : u; }
-function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function lss(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+function igGet() { try { return JSON.parse(localStorage.getItem('igLinks') || '{}'); } catch (e) { return {}; } }
+function igPut(o) { try { localStorage.setItem('igLinks', JSON.stringify(o || {})); localStorage.removeItem('igTrainer'); localStorage.removeItem('igClub'); } catch (e) {} }
 var defTr = (document.querySelector('.igRow:not(.igClub)') || {}).href || '';
 function applyIg() {
- var tr = lsg('igTrainer') || defTr, cl = lsg('igClub') || CLUB;
+ var L = igGet(), tr = L.igTrainer || defTr, cl = L.igClub || CLUB;
  document.querySelectorAll('.igRow:not(.igClub)').forEach(function (a) { a.href = tr; });
  document.querySelectorAll('.igClub').forEach(function (a) { a.href = cl; });
  document.querySelectorAll('.lgIg').forEach(function (a) { a.href = cl; a.innerHTML = IGS + igNick(cl); });
 }
-var css4 = '.igEdit{border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 10px;text-align:left}.igEdit label{display:block;font-size:12px;color:var(--muted);margin:8px 2px 4px}.igEdit input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--line);font-size:15px}.igEdit .r{display:flex;gap:8px;margin-top:12px}.igEdit .r .btn{flex:1}.igEdBtn{width:100%;margin:2px 0 6px}.igEdClub{display:none}body.th-lotus .igEdClub{display:block}';
+function igCall(fn, args) {
+ var key = null; try { key = localStorage.getItem('apiKey'); } catch (e) {}
+ if (!key || typeof API_URL === 'undefined') return Promise.reject(new Error('нет входа'));
+ return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ key: key, fn: fn, args: args || [] }) })
+  .then(function (r) { return r.json(); })
+  .then(function (j) { if (!j.ok) throw new Error(j.error || 'Ошибка'); return j.data; });
+}
+function igSync() { return igCall('getLinks').then(function (d) { igPut(d); applyIg(); }).catch(function () {}); }
+var css4 = '.igEdit{border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 10px;text-align:left}.igEdit label{display:block;font-size:12px;color:var(--muted);margin:8px 2px 4px}.igEdit input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--line);font-size:15px}.igEdit .r{display:flex;gap:8px;margin-top:12px}.igEdit .r .btn{flex:1}.igEdit .n{font-size:12px;color:var(--muted);margin-top:8px}.igEdBtn{width:100%;margin:2px 0 6px}.igEdClub{display:none}body.th-lotus .igEdClub{display:block}';
 var st4 = document.createElement('style'); st4.textContent = css4; document.head.appendChild(st4);
 var setP = document.querySelector('#shSet .igClub');
 if (setP) {
@@ -77,21 +90,31 @@ if (setP) {
  var ed = document.createElement('div'); ed.className = 'igEdit'; ed.hidden = true;
  ed.innerHTML = '<label>Instagram тренера (ссылка или @ник)</label><input id="igInTr" autocomplete="off" autocapitalize="off" spellcheck="false">' +
   '<div class="igEdClub"><label>Instagram клуба «Белый Лотос»</label><input id="igInCl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
-  '<div class="r"><button class="btn" data-ig="reset">По умолчанию</button><button class="btn p" data-ig="save">Сохранить</button></div>';
+  '<div class="r"><button class="btn" data-ig="reset">По умолчанию</button><button class="btn p" data-ig="save">Сохранить</button></div>' +
+  '<div class="n">Ссылки сохраняются для всех телефонов.</div>';
  setP.parentNode.insertBefore(eb, setP.nextSibling); setP.parentNode.insertBefore(ed, eb.nextSibling);
  eb.onclick = function (e) {
   e.stopPropagation(); ed.hidden = !ed.hidden;
-  if (!ed.hidden) { document.getElementById('igInTr').value = igNick(lsg('igTrainer') || defTr); document.getElementById('igInCl').value = igNick(lsg('igClub') || CLUB); }
+  if (!ed.hidden) { var L = igGet(); document.getElementById('igInTr').value = igNick(L.igTrainer || defTr); document.getElementById('igInCl').value = igNick(L.igClub || CLUB); }
  };
  ed.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-ig]'); if (!b) return; e.stopPropagation();
-  if (b.dataset.ig === 'reset') { lss('igTrainer'); lss('igClub'); }
-  else {
+  var b = e.target.closest('[data-ig]'); if (!b || b.disabled) return; e.stopPropagation();
+  var o = { igTrainer: '', igClub: '' };
+  if (b.dataset.ig === 'save') {
    var t = igUrl(document.getElementById('igInTr').value), c = igUrl(document.getElementById('igInCl').value);
-   lss('igTrainer', t && t !== defTr ? t : ''); lss('igClub', c && c !== CLUB ? c : '');
+   if (t === null || c === null) { toast('Проверьте ссылку: нужен @ник или ссылка на Instagram'); return; }
+   o.igTrainer = t && t !== defTr ? t : ''; o.igClub = c && c !== CLUB ? c : '';
   }
-  applyIg(); ed.hidden = true; if (window.toast) toast(b.dataset.ig === 'reset' ? 'Ссылки Instagram сброшены' : 'Ссылки Instagram сохранены');
+  b.disabled = true; var old = b.textContent; b.textContent = 'Сохраняю…';
+  igCall('setLinks', [o]).then(function (d) {
+   igPut(d); applyIg(); ed.hidden = true;
+   toast(b.dataset.ig === 'reset' ? 'Ссылки Instagram сброшены на всех телефонах' : 'Ссылки Instagram сохранены для всех телефонов');
+  }).catch(function (er) {
+   toast(er && er.message && er.message !== 'Failed to fetch' ? er.message : 'Нет связи — ссылки не сохранены');
+  }).then(function () { b.disabled = false; b.textContent = old; });
  });
 }
-applyIg();
+var oo2 = window.openSheet;
+if (oo2) window.openSheet = function (id) { if (id === 'shSet' || id === 'shAcc') igSync(); return oo2.apply(this, arguments); };
+applyIg(); igSync();
 })();
