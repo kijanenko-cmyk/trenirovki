@@ -114,7 +114,53 @@ if (setP) {
   }).then(function () { b.disabled = false; b.textContent = old; });
  });
 }
+// Общие настройки для всех телефонов: фото тренера и тема (хранятся на сервере, лист «Настройки»)
+var SYNC_KEYS = ['avatar', 'theme'], syncing = false;
+function applyAvatar() {
+ var p = igLS('avatar') || window.DEF_AV || '';
+ document.querySelectorAll('.js-av').forEach(function (e) { e.innerHTML = p ? '<img alt="Фото: Ангелина" src="' + p + '">' : 'А'; });
+ document.querySelectorAll('.js-delph').forEach(function (e) { e.hidden = !igLS('avatar'); });
+}
+function igLS(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function applyThemeId(id) {
+ var c = document.querySelector('#shSet [data-th="' + id + '"]'); if (!c) return;
+ var t = window.toast; window.toast = function () {};
+ try { c.click(); } finally { window.toast = t; }
+}
+function shrinkAvatar(v, cb) {
+ if (!v || v.length <= 45000) return cb(v);
+ var im = new Image();
+ im.onload = function () { var S = 200, c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(im, 0, 0, S, S); cb(c.toDataURL('image/jpeg', 0.75)); };
+ im.onerror = function () { cb(''); };
+ im.src = v;
+}
+function pushSetting(k, v) {
+ if (k === 'avatar') return shrinkAvatar(v, function (v2) {
+  igCall('setSetting', [k, v2]).then(function () { toast('Фото обновлено на всех телефонах'); }).catch(function () { toast('Нет связи — фото пока только на этом телефоне'); });
+ });
+ igCall('setSetting', [k, v]).catch(function () {});
+}
+var SP = Storage.prototype, oSet = SP.setItem, oRem = SP.removeItem;
+SP.setItem = function (k, v) { var r = oSet.apply(this, arguments); if (!syncing && this === window.localStorage && SYNC_KEYS.indexOf(k) >= 0) pushSetting(k, String(v)); return r; };
+SP.removeItem = function (k) { var r = oRem.apply(this, arguments); if (!syncing && this === window.localStorage && SYNC_KEYS.indexOf(k) >= 0) pushSetting(k, ''); return r; };
+function setSync() {
+ return igCall('getSettings').then(function (d) {
+  d = d || {};
+  syncing = true;
+  try {
+   SYNC_KEYS.forEach(function (k) {
+    var srv = d[k] || '', loc = igLS(k) || '';
+    if (!(k in d)) { if (loc) { syncing = false; pushSetting(k, loc); syncing = true; } return; }
+    if (srv === loc) return;
+    if (k === 'avatar') { if (srv) localStorage.setItem('avatar', srv); else localStorage.removeItem('avatar'); applyAvatar(); }
+    if (k === 'theme' && srv) applyThemeId(srv);
+   });
+  } finally { syncing = false; }
+ }).catch(function () {});
+}
+function syncAll() { igSync(); setSync(); }
 var oo2 = window.openSheet;
-if (oo2) window.openSheet = function (id) { if (id === 'shSet' || id === 'shAcc') igSync(); return oo2.apply(this, arguments); };
-applyIg(); igSync();
+if (oo2) window.openSheet = function (id) { if (id === 'shSet' || id === 'shAcc') syncAll(); return oo2.apply(this, arguments); };
+document.addEventListener('visibilitychange', function () { if (!document.hidden) syncAll(); });
+applyIg(); syncAll();
 })();
