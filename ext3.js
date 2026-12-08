@@ -1,6 +1,10 @@
 // ---------- Темы, аккаунт (фото, выход), настройки, экран входа ----------
 (function () {
 var NAME = 'Ангелина';
+var IG = 'https://www.instagram.com/__________special_________/';
+var DEF_AV = window.DEF_AV || ''; // фото по умолчанию — задаётся в avatar.js
+var IGI = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>';
+function igRow() { return '<a class="igRow" href="' + IG + '" target="_blank" rel="noopener"><span class="igIc">' + IGI + '</span><span style="flex:1"><b>Instagram</b><small>Открыть профиль</small></span><span class="igGo">›</span></a>'; }
 function $t(id) { return document.getElementById(id); }
 function lg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function ls(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { toast('Не хватает места для фото'); } }
@@ -36,6 +40,8 @@ st.textContent = [
 '.thPrev{height:110px;border-radius:12px;background:#f7f5fa;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;gap:5px}',
 '.thPrev .hb{height:22px;display:flex;align-items:center;gap:4px;padding:0 8px}.thPrev .g{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:0 8px}',
 '.thPrev .g i{height:24px;border-radius:5px;background:#fff;border:1px solid var(--line)}.thPrev .g i.w{grid-column:span 2;height:14px;background:var(--acc);border:0}',
+'.igRow{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#faf8fc;text-decoration:none;color:var(--ink);margin:4px 0 10px;width:100%;box-sizing:border-box}',
+'.igRow b{display:block;font-size:15px}.igRow small{display:block;font-size:12px;color:var(--muted)}.igIc{width:40px;height:40px;border-radius:12px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;flex:none}.igGo{font-size:22px;color:var(--acc)}',
 '.setLbl{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin:16px 2px 8px}',
 '.setRow{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;display:flex;align-items:center;gap:12px}',
 '.soon{border:2px dashed #d8d2e2;border-radius:16px;padding:12px;margin-top:12px;color:var(--muted);font-size:13px}',
@@ -48,7 +54,7 @@ st.textContent = [
 document.head.appendChild(st);
 
 function avatarHtml(big) {
-var p = lg('avatar');
+var p = lg('avatar') || DEF_AV;
 return p ? '<img alt="Фото: ' + NAME + '" src="' + p + '">' : NAME.charAt(0);
 }
 function applyTheme() {
@@ -60,7 +66,7 @@ var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = '
 }
 function refreshAvatars() {
 document.querySelectorAll('.js-av').forEach(function (e) { e.innerHTML = avatarHtml(); });
-document.querySelectorAll('.js-delph').forEach(function (e) { e.hidden = !lg('avatar'); });
+document.querySelectorAll('.js-delph').forEach(function (e) { e.hidden = !lg('avatar'); /* вшитое фото не удаляется */ });
 }
 
 // Шапка: логотип и кнопка аккаунта
@@ -106,7 +112,7 @@ return s;
 // Окно аккаунта (по нажатию на «А» / фото)
 var acc = sheet('shAcc', 'Аккаунт',
 '<div class="accHead"><div class="muted">Вы вошли в приложение</div><div class="bigAv js-av"></div>' +
-'<b style="font-size:22px">' + NAME + '</b><div class="muted js-sub"></div></div>' +
+'<b style="font-size:22px">' + NAME + '</b><div class="muted js-sub"></div></div>' + igRow() +
 '<button class="btn w" data-a="photo">Сменить фото</button>' +
 '<button class="btn w js-delph" data-a="delph" style="margin-top:8px">Удалить фото</button>' +
 '<button class="btn p w" data-a="out" style="margin-top:8px">Выйти из приложения</button>');
@@ -118,7 +124,7 @@ var set = sheet('shSet', 'Настройки',
 '</div><div class="soon"><b style="color:var(--ink)">Новые темы</b> — появятся позже</div>' +
 '<div class="setLbl">ФОН</div><div class="setRow" style="opacity:.6"><div style="width:48px;height:48px;border-radius:12px;background:#efe8f7;flex:none"></div><div><b style="font-size:14px">Своя фотография на фон</b><div class="muted" style="font-size:12px">Скоро</div></div></div>' +
 '<div class="setLbl">АККАУНТ</div><div class="setRow"><div class="bigAv js-av" style="width:48px;height:48px;font-size:20px;flex:none"></div><div style="flex:1"><b>' + NAME + '</b><div class="muted" style="font-size:12px">Тренер</div></div><button class="btn sm" data-a="photo">Сменить фото</button></div>' +
-'<button class="btn w" data-a="out" style="margin-top:10px;color:var(--no)">Выйти из приложения</button>');
+igRow() + '<button class="btn w" data-a="out" style="margin-top:10px;color:var(--no)">Выйти из приложения</button>');
 [acc, set].forEach(function (s) {
 s.addEventListener('click', function (e) {
 var b = e.target.closest('[data-a],[data-th]'); if (!b) return;
