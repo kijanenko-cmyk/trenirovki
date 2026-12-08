@@ -163,4 +163,44 @@ var oo2 = window.openSheet;
 if (oo2) window.openSheet = function (id) { if (id === 'shSet' || id === 'shAcc') syncAll(); return oo2.apply(this, arguments); };
 document.addEventListener('visibilitychange', function () { if (!document.hidden) syncAll(); });
 applyIg(); syncAll();
+// Автоцена в форме: цена из «Заработок → Цены» × число участников; своя сумма — если вписать вручную
+(function () {
+ var NOPAY = ['Отмена', 'Не пришла', 'Перенос', 'Скрыто'], auto = false;
+ var pay = document.getElementById('fPay'); if (!pay) return;
+ var hint = document.createElement('div'); hint.className = 'payHint'; pay.parentNode.appendChild(hint);
+ var cs = document.createElement('style'); cs.textContent = '.payHint{font-size:12px;color:var(--muted);margin-top:4px;min-height:16px}.payHint button{border:0;background:none;color:var(--acc);font:inherit;font-weight:600;padding:0;text-decoration:underline}';
+ document.head.appendChild(cs);
+ function prices() { try { return S.prices || {}; } catch (e) { return {}; } }
+ function cnt() { return [].filter.call(document.querySelectorAll('#fClients .cl-row input'), function (i) { return i.value.trim(); }).length; }
+ function typ() { var b = document.querySelector('#fType button.on'); return b ? b.dataset.v : ''; }
+ function price() { var p = +prices()[typ()]; return p > 0 ? p : 0; }
+ function calc() { var p = price(); return p ? p * Math.max(1, cnt()) : null; }
+ function mark() {
+  var p = price(), n = Math.max(1, cnt()), st = document.querySelector('#fStatus button.on');
+  if (!p || (st && NOPAY.indexOf(st.dataset.v) >= 0)) { hint.textContent = ''; return; }
+  if (auto) hint.textContent = 'По цене: ' + p + ' грн' + (n > 1 ? ' × ' + n + ' = ' + p * n + ' грн' : '');
+  else hint.innerHTML = 'Своя сумма · <button type="button" data-autopay>вернуть по цене (' + p * n + ' грн)</button>';
+ }
+ function fill() {
+  var st = document.querySelector('#fStatus button.on'), v = calc();
+  if (st && NOPAY.indexOf(st.dataset.v) >= 0) { if (auto) pay.value = ''; mark(); return; }
+  if (!auto && pay.value !== '') { mark(); return; }
+  if (v == null) { if (auto) pay.value = ''; mark(); return; }
+  pay.value = v; auto = true; mark();
+ }
+ document.addEventListener('click', function (e) {
+  if (!e.target.closest) return;
+  if (e.target.closest('[data-autopay]')) { auto = true; pay.value = ''; fill(); return; }
+  if (e.target.closest('#fStatus, #fType, .cl-row, #fAddCl, .ac-list')) setTimeout(fill, 10);
+ });
+ document.addEventListener('input', function (e) {
+  if (e.target === pay) { auto = false; mark(); }
+  else if (e.target.matches && e.target.matches('#fClients .cl-row input')) setTimeout(fill, 10);
+ });
+ var sh = document.getElementById('shForm');
+ if (sh) new MutationObserver(function () {
+  if (!sh.classList.contains('on')) return;
+  setTimeout(function () { var v = calc(); auto = pay.value === '' || (v != null && +pay.value === v); fill(); }, 80);
+ }).observe(sh, { attributes: true, attributeFilter: ['class'] });
+})();
 })();
