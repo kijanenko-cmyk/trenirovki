@@ -37,4 +37,24 @@ if (dn) {
  lg.innerHTML = T.map(function (t) { return '<span><i style="background:rgb(var(--ty' + t[1] + '))"></i>' + t[0] + '</span>'; }).join('');
  dn.parentNode.insertBefore(lg, dn);
 }
+// Instagram фитнес-клуба «Белый Лотос» (только в темах Белого Лотоса)
+var CLUB = 'https://www.instagram.com/belyi_lotos8/';
+var LOT = '<svg viewBox="0 0 48 48" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round" aria-hidden="true"><path d="M24 7c5 6 6 14 0 22c-6-8-5-16 0-22z"/><path d="M24 29c-2-8-8-13-15-14c0 9 6 15 15 14z"/><path d="M24 29c2-8 8-13 15-14c0 9-6 15-15 14z"/><path d="M8 35c10 4 22 4 32 0"/></svg>';
+var IGS = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg>';
+var css3 = '.igClub,.lgIg,.igLbl{display:none!important}body.th-lotus .igClub{display:flex!important}body.th-lotus .lgIg{display:inline-flex!important}body.th-lotus .igLbl{display:block!important}';
+css3 += '.igClub .igIc{background:#fff!important;color:#45335a!important;border:1px solid var(--line)}.igLbl{font-size:12px;font-weight:600;letter-spacing:1px;color:var(--muted);margin:6px 2px 6px;text-align:left}';
+css3 += '#login .lgIg{margin-top:18px;align-items:center;gap:7px;padding:8px 15px;border-radius:999px;border:1px solid rgba(255,255,255,.45);color:#fff;font-size:13px;text-decoration:none}body.th-lsb #login .lgIg{border-color:rgba(232,201,138,.6);color:#e8c98a}';
+var st3 = document.createElement('style'); st3.textContent = css3; document.head.appendChild(st3);
+document.querySelectorAll('.igRow:not(.igClub)').forEach(function (r) {
+ var b = r.querySelector('b'), sm = r.querySelector('small');
+ if (b) b.textContent = 'Тренер · Ангелина'; if (sm) sm.textContent = 'Instagram';
+ var l = document.createElement('div'); l.className = 'igLbl'; l.textContent = 'INSTAGRAM';
+ r.parentNode.insertBefore(l, r);
+ var c = document.createElement('a'); c.className = 'igRow igClub'; c.href = CLUB; c.target = '_blank'; c.rel = 'noopener';
+ c.innerHTML = '<span class="igIc">' + LOT + '</span><span style="flex:1"><b>Фитнес-клуб «Белый Лотос»</b><small>Instagram клуба</small></span><span class="igGo">›</span>';
+ r.parentNode.insertBefore(c, r.nextSibling);
+ r.style.marginBottom = '6px';
+});
+var lgn = document.getElementById('login');
+if (lgn) { var li = document.createElement('a'); li.className = 'lgIg'; li.href = CLUB; li.target = '_blank'; li.rel = 'noopener'; li.innerHTML = IGS + '@belyi_lotos8'; lgn.appendChild(li); }
 })();
