@@ -57,4 +57,41 @@ document.querySelectorAll('.igRow:not(.igClub)').forEach(function (r) {
 });
 var lgn = document.getElementById('login');
 if (lgn) { var li = document.createElement('a'); li.className = 'lgIg'; li.href = CLUB; li.target = '_blank'; li.rel = 'noopener'; li.innerHTML = IGS + '@belyi_lotos8'; lgn.appendChild(li); }
+// Редактирование ссылок Instagram в «Настройках» (сохраняются на этом телефоне)
+function igUrl(v) { v = (v || '').trim(); if (!v) return ''; if (/^https?:\/\//i.test(v)) return v; v = v.replace(/^@/, '').replace(/^(www\.)?instagram\.com\//i, '').replace(/\/+$/, ''); return 'https://www.instagram.com/' + v + '/'; }
+function igNick(u) { var m = (u || '').match(/instagram\.com\/([^\/?#]+)/i); return m ? '@' + m[1] : u; }
+function lsg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lss(k, v) { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) {} }
+var defTr = (document.querySelector('.igRow:not(.igClub)') || {}).href || '';
+function applyIg() {
+ var tr = lsg('igTrainer') || defTr, cl = lsg('igClub') || CLUB;
+ document.querySelectorAll('.igRow:not(.igClub)').forEach(function (a) { a.href = tr; });
+ document.querySelectorAll('.igClub').forEach(function (a) { a.href = cl; });
+ document.querySelectorAll('.lgIg').forEach(function (a) { a.href = cl; a.innerHTML = IGS + igNick(cl); });
+}
+var css4 = '.igEdit{border:1px solid var(--line);border-radius:14px;padding:12px;margin:4px 0 10px;text-align:left}.igEdit label{display:block;font-size:12px;color:var(--muted);margin:8px 2px 4px}.igEdit input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--line);font-size:15px}.igEdit .r{display:flex;gap:8px;margin-top:12px}.igEdit .r .btn{flex:1}.igEdBtn{width:100%;margin:2px 0 6px}.igEdClub{display:none}body.th-lotus .igEdClub{display:block}';
+var st4 = document.createElement('style'); st4.textContent = css4; document.head.appendChild(st4);
+var setP = document.querySelector('#shSet .igClub');
+if (setP) {
+ var eb = document.createElement('button'); eb.className = 'btn sm igEdBtn'; eb.textContent = '✏️ Изменить ссылки Instagram';
+ var ed = document.createElement('div'); ed.className = 'igEdit'; ed.hidden = true;
+ ed.innerHTML = '<label>Instagram тренера (ссылка или @ник)</label><input id="igInTr" autocomplete="off" autocapitalize="off" spellcheck="false">' +
+  '<div class="igEdClub"><label>Instagram клуба «Белый Лотос»</label><input id="igInCl" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+  '<div class="r"><button class="btn" data-ig="reset">По умолчанию</button><button class="btn p" data-ig="save">Сохранить</button></div>';
+ setP.parentNode.insertBefore(eb, setP.nextSibling); setP.parentNode.insertBefore(ed, eb.nextSibling);
+ eb.onclick = function (e) {
+  e.stopPropagation(); ed.hidden = !ed.hidden;
+  if (!ed.hidden) { document.getElementById('igInTr').value = igNick(lsg('igTrainer') || defTr); document.getElementById('igInCl').value = igNick(lsg('igClub') || CLUB); }
+ };
+ ed.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-ig]'); if (!b) return; e.stopPropagation();
+  if (b.dataset.ig === 'reset') { lss('igTrainer'); lss('igClub'); }
+  else {
+   var t = igUrl(document.getElementById('igInTr').value), c = igUrl(document.getElementById('igInCl').value);
+   lss('igTrainer', t && t !== defTr ? t : ''); lss('igClub', c && c !== CLUB ? c : '');
+  }
+  applyIg(); ed.hidden = true; if (window.toast) toast(b.dataset.ig === 'reset' ? 'Ссылки Instagram сброшены' : 'Ссылки Instagram сохранены');
+ });
+}
+applyIg();
 })();
