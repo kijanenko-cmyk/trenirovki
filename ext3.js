@@ -8,13 +8,26 @@ function igRow() { return '<a class="igRow" href="' + IG + '" target="_blank" re
 function $t(id) { return document.getElementById(id); }
 function lg(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
 function ls(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { toast('Не хватает места для фото'); } }
-function theme() { var t = lg('theme') || 'lotus'; return ['classic', 'lotus', 'fhg', 'fht'].indexOf(t) >= 0 ? t : 'lotus'; }
-function isFH() { return theme().charAt(0) === 'f'; }
-function clubSub() { var t = theme(); return t === 'lotus' ? 'Тренер · фитнес-клуб «Белый Лотос»' : isFH() ? 'Тренер · фитнес-клуб FitHub' : 'Тренер'; }
-var FH_BG = {
- fhg: 'radial-gradient(110% 55% at 90% 0%,rgba(40,140,90,.55),transparent 62%),radial-gradient(90% 45% at 0% 100%,rgba(30,120,80,.45),transparent 65%),radial-gradient(70% 35% at 100% 70%,rgba(150,160,165,.22),transparent 60%),#070908',
- fht: 'repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 28px),radial-gradient(80% 50% at 80% 0%,rgba(120,150,175,.28),transparent 65%),linear-gradient(165deg,#2c3237,#15181b 60%,#1e2429)'
+var TH = {
+ classic: { n: 'Классическая', club: '' },
+ lotus: { n: 'Белый Лотос · светлая', club: 'lotus' },
+ lsa: { n: 'Лавандовый рассвет', club: 'lotus', glass: 1, base: '#f4effa',
+  bg: 'radial-gradient(90% 50% at 100% 0%,rgba(255,190,215,.75),transparent 60%),radial-gradient(80% 45% at 0% 35%,rgba(190,170,240,.65),transparent 62%),radial-gradient(90% 50% at 70% 100%,rgba(255,215,190,.6),transparent 60%),#f4effa',
+  lbg: 'radial-gradient(90% 55% at 100% 0%,#c27aa8,transparent 60%),radial-gradient(80% 50% at 0% 100%,#7b62c4,transparent 62%),#4a3466' },
+ lsb: { n: 'Аметистовая ночь', club: 'lotus', dark: 1, base: '#16101f',
+  bg: 'radial-gradient(100% 55% at 90% 0%,rgba(170,90,200,.55),transparent 62%),radial-gradient(90% 50% at 0% 100%,rgba(90,70,200,.5),transparent 65%),radial-gradient(60% 35% at 100% 70%,rgba(240,150,190,.25),transparent 60%),#16101f',
+  lbg: 'radial-gradient(100% 55% at 90% 0%,rgba(170,90,200,.7),transparent 62%),radial-gradient(90% 50% at 0% 100%,rgba(90,70,200,.6),transparent 65%),#16101f' },
+ lsc: { n: 'Жемчуг', club: 'lotus', glass: 1, base: '#faf8fc',
+  bg: 'linear-gradient(135deg,rgba(214,200,245,.7) 0%,rgba(200,235,230,.55) 35%,rgba(255,225,205,.6) 65%,rgba(235,210,245,.7) 100%),#faf8fc',
+  lbg: 'linear-gradient(135deg,#8f7bc8 0%,#6fb3ad 40%,#d99a86 75%,#a77fc2 100%)' },
+ fhg: { n: 'FitHub · сияние', club: 'fh', dark: 1, base: '#0b0d0e',
+  bg: 'radial-gradient(110% 55% at 90% 0%,rgba(40,140,90,.55),transparent 62%),radial-gradient(90% 45% at 0% 100%,rgba(30,120,80,.45),transparent 65%),radial-gradient(70% 35% at 100% 70%,rgba(150,160,165,.22),transparent 60%),#070908' },
+ fht: { n: 'FitHub · графит', club: 'fh', dark: 1, base: '#15181b',
+  bg: 'repeating-linear-gradient(0deg,rgba(255,255,255,.035) 0 1px,transparent 1px 28px),repeating-linear-gradient(90deg,rgba(255,255,255,.035) 0 1px,transparent 1px 28px),radial-gradient(80% 50% at 80% 0%,rgba(120,150,175,.28),transparent 65%),linear-gradient(165deg,#2c3237,#15181b 60%,#1e2429)' }
 };
+function theme() { var t = lg('theme') || 'lotus'; return TH[t] ? t : 'lotus'; }
+function isFH() { return TH[theme()].club === 'fh'; }
+function clubSub() { var c = TH[theme()].club; return c === 'lotus' ? 'Тренер · фитнес-клуб «Белый Лотос»' : c === 'fh' ? 'Тренер · фитнес-клуб FitHub' : 'Тренер'; }
 var LOTUS = '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="SW" stroke-linejoin="round" aria-hidden="true"><path d="M24 7c5 6 6 14 0 22c-6-8-5-16 0-22z"/><path d="M24 29c-2-8-8-13-15-14c0 9 6 15 15 14z"/><path d="M24 29c2-8 8-13 15-14c0 9-6 15-15 14z"/><path d="M8 35c10 4 22 4 32 0"/></svg>';
 function lotus(sw) { return LOTUS.replace('SW', sw || 2); }
 
@@ -59,24 +72,30 @@ st.textContent = [
 '.fhC{border-radius:50%;background:#000;border:2px solid #3a3f45;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}',
 '#topbar .brandFH{display:none;position:absolute;left:12px;top:0;height:52px;align-items:center;gap:9px;color:#fff}#topbar .brandFH .fhC{width:34px;height:34px;font-size:13px}#topbar .brandFH b{font-size:26px;display:block}#topbar .brandFH small{display:block;font-size:9px;letter-spacing:1px;color:#9aa1a8;margin-top:2px}',
 'body.th-fh #topbar.home .tt{visibility:hidden}body.th-fh #topbar.home .brandFH{display:flex}',
-'body.th-fh{--ink:#eef1f3;--muted:#9aa1a8;--line:rgba(255,255,255,.10);--bg:transparent;--card:rgba(18,20,22,.62);--okbg:rgba(46,160,90,.22);--ok:#7fe0a4;--nobg:rgba(220,70,60,.22);--no:#ff8f86;--mvbg:rgba(230,170,40,.20);--mv:#f2c766;--planbg:rgba(70,120,220,.22);--plan:#9fc0ff}',
-'body.th-fhg{--acc:#5fe0a0;--acc2:#5fe0a0}body.th-fht{--acc:#9fc3dc;--acc2:#9fc3dc}',
-'html.th-fh{background:#0b0d0e}body.th-fh::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--fhbg)}',
-'body.th-fh header{background:rgba(10,12,13,.72)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);color:#fff}',
-'body.th-fh #topbar .bk,body.th-fh #topbar .tt,body.th-fh #topbar .rf{color:#eef1f3!important}',
-'body.th-fh #topbar .av{background:#262a2f;color:var(--acc);box-shadow:0 0 0 2px #0b0d0e,0 0 0 4px var(--acc)}',
-'body.th-fh .panel,body.th-fh .mTop,body.th-fh #gTop{background:#16191c!important;color:var(--ink)}',
-'body.th-fh .tile,body.th-fh .cal,body.th-fh .dit,body.th-fh .money,body.th-fh .box,body.th-fh .list .it,body.th-fh .stat div,body.th-fh .ses,body.th-fh .setRow,body.th-fh .thCard,body.th-fh .btn{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)}',
-'body.th-fh .tile{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}body.th-fh .tile .ic{background:rgba(255,255,255,.08)!important}',
+'body.th-dark{--ink:#eef1f3;--muted:#9aa1a8;--line:rgba(255,255,255,.10);--bg:transparent;--card:rgba(18,20,22,.62);--okbg:rgba(46,160,90,.22);--ok:#7fe0a4;--nobg:rgba(220,70,60,.22);--no:#ff8f86;--mvbg:rgba(230,170,40,.20);--mv:#f2c766;--planbg:rgba(70,120,220,.22);--plan:#9fc0ff}',
+'body.th-fhg{--acc:#5fe0a0;--acc2:#5fe0a0}body.th-fht{--acc:#9fc3dc;--acc2:#9fc3dc}body.th-lsb{--acc:#e8c98a;--acc2:#d9a3c4;--card:rgba(30,22,42,.58);--ink:#f3eefa;--muted:#b9aecb}body.th-lsa{--acc:#5b3f7e}body.th-lsc{--acc:#6b5aa8}',
+'body.th-grad{--bg:transparent}body.th-grad::before{content:"";position:fixed;inset:0;z-index:-1;background:var(--tbg)}',
+'body.th-dark header{background:rgba(10,12,13,.72)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line);color:#fff}body.th-lsb header{background:rgba(22,16,31,.6)!important}',
+'body.th-dark #topbar .bk,body.th-dark #topbar .tt,body.th-dark #topbar .rf{color:#eef1f3!important}body.th-lsb #topbar .brand b{color:#f3eefa}',
+'body.th-dark #topbar .av{background:#262a2f;color:var(--acc);box-shadow:0 0 0 2px #0b0d0e,0 0 0 4px var(--acc)}',
+'body.th-dark .panel,body.th-dark .mTop,body.th-dark #gTop{background:#16191c!important;color:var(--ink)}body.th-lsb .panel,body.th-lsb .mTop,body.th-lsb #gTop{background:#1d1528!important}',
+'body.th-dark .tile,body.th-dark .cal,body.th-dark .dit,body.th-dark .money,body.th-dark .box,body.th-dark .list .it,body.th-dark .stat div,body.th-dark .ses,body.th-dark .setRow,body.th-dark .thCard,body.th-dark .btn{background:var(--card)!important;border-color:var(--line)!important;color:var(--ink)}',
+'body.th-dark .tile,body.th-glass .tile{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}body.th-dark .tile .ic{background:rgba(255,255,255,.08)!important}',
+'body.th-glass header{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.8)}',
+'body.th-glass .tile,body.th-glass .cal,body.th-glass .dit,body.th-glass .money,body.th-glass .box,body.th-glass .list .it,body.th-glass .stat div,body.th-glass .ses{background:rgba(255,255,255,.62)!important;border-color:rgba(255,255,255,.85)!important;box-shadow:0 4px 18px rgba(69,51,90,.08)}',
+'body.th-lsa .tile.wide{background:linear-gradient(120deg,#5b3f7e,#a05a8f)!important;border-color:transparent!important}body.th-lsc .tile.wide{background:linear-gradient(120deg,#7e6bb8,#5aa39d 60%,#c98d7a)!important;border-color:transparent!important}',
 'body.th-fh .tile.wide,body.th-fh .btn.p,body.th-fh .seg button.on,body.th-fh .fab{background:#fff!important;border-color:#fff!important;color:#111!important}body.th-fh .tile.wide *{color:#111!important}body.th-fh .tile.wide .ic{background:#111!important;color:#fff!important}',
-'body.th-fh input,body.th-fh select,body.th-fh textarea,body.th-fh .seg button,body.th-fh .ac-list{background:#1d2024!important;color:var(--ink)!important;border-color:var(--line)!important}',
-'body.th-fh .ac-list button{color:var(--ink)}body.th-fh .ac-list button:active,body.th-fh .cal .dd.sel,body.th-fh .money .gy,body.th-fh .mrow.cur,body.th-fh #mSum,body.th-fh #spSum,body.th-fh #cArchNote,body.th-fh .mX,body.th-fh #gX,body.th-fh .xBar button,body.th-fh #spParts .sp button,body.th-fh .igRow{background:rgba(255,255,255,.07)!important;color:var(--ink)}',
-'body.th-fh .cal .dd.today .n{background:var(--acc);color:#111}body.th-fh .notes,body.th-fh .warn{background:rgba(240,200,80,.12);border-color:rgba(240,200,80,.4);color:var(--ink)}',
-'body.th-fh .sheet{background:rgba(0,0,0,.6)}body.th-fh .igIc{background:#fff;color:#111}',
-'body.th-fh #login{background:var(--fhbg)!important}body.th-fh #login .lgOld,body.th-fh #login .lgNew{display:none!important}#login .lgFH{display:none}body.th-fh #login .lgFH{display:flex}',
+'body.th-lsb .tile.wide,body.th-lsb .btn.p,body.th-lsb .seg button.on,body.th-lsb .fab{background:linear-gradient(120deg,#e8c98a,#d9a3c4)!important;border-color:transparent!important;color:#2a1d3a!important}body.th-lsb .tile.wide *{color:#2a1d3a!important}body.th-lsb .tile.wide .ic{background:#2a1d3a!important;color:#e8c98a!important}',
+'body.th-dark input,body.th-dark select,body.th-dark textarea,body.th-dark .seg button,body.th-dark .ac-list{background:#1d2024!important;color:var(--ink)!important;border-color:var(--line)!important}',
+'body.th-dark .ac-list button{color:var(--ink)}body.th-dark .ac-list button:active,body.th-dark .cal .dd.sel,body.th-dark .money .gy,body.th-dark .mrow.cur,body.th-dark #mSum,body.th-dark #spSum,body.th-dark #cArchNote,body.th-dark .mX,body.th-dark #gX,body.th-dark .xBar button,body.th-dark #spParts .sp button,body.th-dark .igRow{background:rgba(255,255,255,.07)!important;color:var(--ink)}',
+'body.th-dark .cal .dd.today .n{background:var(--acc);color:#111}body.th-dark .notes,body.th-dark .warn{background:rgba(240,200,80,.12);border-color:rgba(240,200,80,.4);color:var(--ink)}',
+'body.th-dark .sheet{background:rgba(0,0,0,.6)}body.th-dark .igIc{background:#fff;color:#111}',
+'body.th-grad #login{background:var(--lbg)!important}body.th-fh #login .lgOld,body.th-fh #login .lgNew{display:none!important}#login .lgFH{display:none}body.th-fh #login .lgFH{display:flex}',
 '#login .fhBig{width:108px;height:108px;font-size:44px;border-width:3px}#login .fhWord{font-size:60px}#login .fhTag{font-size:12px;letter-spacing:2px;color:#9aa1a8;margin-top:-6px}#login .fhApp{font-size:15px;color:#cfd4d8;margin-top:18px}',
-'body.th-fh #login button:not(#lgForgot){background:#fff!important;color:#111!important}body.th-fh #lgForgot{color:#cfd4d8!important}body.th-fh #login input{background:rgba(0,0,0,.35)!important;color:#fff!important;border:1px solid rgba(255,255,255,.15)!important}',
-'body.th-fh #shAcc .bigAv,body.th-fh #shSet .bigAv{background:#262a2f;color:var(--acc)}',
+'body.th-fh #login button:not(#lgForgot){background:#fff!important;color:#111!important}body.th-dark #lgForgot{color:#cfd4d8!important}body.th-dark #login input{background:rgba(0,0,0,.35)!important;color:#fff!important;border:1px solid rgba(255,255,255,.15)!important}',
+'body.th-lsb #login .lgLogo{background:rgba(255,255,255,.06);border:1.5px solid #e8c98a;color:#e8c98a}body.th-lsb #login button:not(#lgForgot){background:linear-gradient(120deg,#e8c98a,#d9a3c4)!important;color:#2a1d3a!important}body.th-lsc #login .lgLogo{background:rgba(255,255,255,.85);color:#5b3f7e}',
+'body.th-dark #shAcc .bigAv,body.th-dark #shSet .bigAv{background:#262a2f;color:var(--acc)}',
+'.thGrp{font-size:13px;font-weight:700;color:var(--ink);margin:18px 2px 8px;display:flex;align-items:center;gap:8px}.thGrp:first-of-type{margin-top:6px}',
 'body.th-lotus #login{overflow:hidden}#login .lgWm{position:absolute;left:-90px;bottom:-60px;width:420px;height:420px;color:#fff;opacity:.07;pointer-events:none}'
 ].join('\n');
 document.head.appendChild(st);
@@ -86,15 +105,19 @@ var p = lg('avatar') || DEF_AV;
 return p ? '<img alt="Фото: ' + NAME + '" src="' + p + '">' : NAME.charAt(0);
 }
 function applyTheme() {
-var t = theme();
-document.body.classList.toggle('th-lotus', t === 'lotus');
-document.body.classList.toggle('th-classic', t === 'classic');
-var fh = isFH(); document.body.classList.toggle('th-fh', fh); document.documentElement.classList.toggle('th-fh', fh);
-document.body.classList.toggle('th-fhg', t === 'fhg'); document.body.classList.toggle('th-fht', t === 'fht');
-document.body.style.setProperty('--fhbg', FH_BG[t] || 'none');
+var t = theme(), d = TH[t], B = document.body, H = document.documentElement;
+Object.keys(TH).forEach(function (k) { B.classList.toggle('th-' + k, k === t); });
+B.classList.toggle('th-lotus', d.club === 'lotus');
+B.classList.toggle('th-fh', d.club === 'fh');
+B.classList.toggle('th-grad', !!d.bg);
+B.classList.toggle('th-dark', !!d.dark);
+B.classList.toggle('th-glass', !!d.glass);
+B.style.setProperty('--tbg', d.bg || 'none');
+B.style.setProperty('--lbg', d.lbg || d.bg || 'none');
+H.style.background = d.base || '';
 document.querySelectorAll('.js-sub,.js-sub2').forEach(function (x) { x.textContent = clubSub(); });
 document.querySelectorAll('.thCard').forEach(function (c) { c.classList.toggle('on', c.dataset.th === t); });
-var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = fh ? '#0b0d0e' : '#45335a';
+var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d.base || '#45335a';
 }
 function refreshAvatars() {
 document.querySelectorAll('.js-av').forEach(function (e) { e.innerHTML = avatarHtml(); });
@@ -137,6 +160,11 @@ function pickPhoto() { fi.click(); }
 function delPhoto() { if (confirm('Удалить фото?')) { ls('avatar', null); refreshAvatars(); } }
 function logout() { var b = $t('logout'); if (b) b.click(); }
 
+function LH(c) { return '<span style="width:14px;height:14px;display:flex;color:' + c + '">' + lotus(3) + '</span><span style="font-family:\'Cormorant Garamond\',serif;font-size:11px;font-weight:600;color:' + c + '">Белый Лотос</span>'; }
+function thCard(id, name, sub, bg, hb, head, w, cell, cb) {
+var i = '<i style="background:' + cell + ';border-color:' + cb + '"></i>';
+return '<button class="thCard" data-th="' + id + '"><div class="thPrev" style="background:' + bg + ';border-color:' + cb + '"><div class="hb" style="' + hb + '">' + head + '</div><div class="g"><i class="w" style="background:' + w + '"></i>' + i + i + i + i + '</div></div><b>' + name + '</b><small>' + sub + '</small></button>';
+}
 function sheet(id, title, html) {
 var s = document.createElement('div'); s.className = 'sheet'; s.id = id;
 s.innerHTML = '<div class="panel"><div class="mTop"><h3>' + title + '</h3><button class="mX" aria-label="Закрыть">✕</button></div>' + html + '</div>';
@@ -153,11 +181,17 @@ var acc = sheet('shAcc', 'Аккаунт',
 '<button class="btn p w" data-a="out" style="margin-top:8px">Выйти из приложения</button>');
 // Настройки
 var set = sheet('shSet', 'Настройки',
-'<div class="setLbl" style="margin-top:4px">ТЕМА ПРИЛОЖЕНИЯ</div><div class="thCards">' +
-'<button class="thCard" data-th="classic"><div class="thPrev"><div class="hb" style="background:#45335a"><i style="width:50px;height:6px;border-radius:3px;background:rgba(255,255,255,.8)"></i></div><div class="g"><i class="w"></i><i></i><i></i><i></i><i></i></div></div><b>Классическая</b><small>Просто, без логотипов</small></button>' +
-'<button class="thCard" data-th="lotus"><div class="thPrev"><div class="hb" style="background:#fff;border-bottom:1px solid var(--line);color:#45335a"><span style="width:14px;height:14px;display:flex">' + lotus(3) + '</span><span style="font-family:\'Cormorant Garamond\',serif;font-size:11px;font-weight:600">Белый Лотос</span></div><div class="g"><i class="w"></i><i></i><i></i><i></i><i></i></div></div><b>Белый Лотос</b><small>Логотип и стиль клуба</small></button>' +
-'<button class="thCard" data-th="fhg"><div class="thPrev" style="background:radial-gradient(90% 60% at 90% 0%,rgba(40,140,90,.7),transparent 65%),radial-gradient(90% 50% at 0% 100%,rgba(30,120,80,.6),transparent 65%),#070908;border-color:#2a2e33"><div class="hb" style="background:rgba(0,0,0,.45);color:#fff"><span class="wmFH" style="font-size:11px">FITHUB</span></div><div class="g"><i class="w" style="background:#fff"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i></div></div><b>FitHub · сияние</b><small>Тёмная с зелёным</small></button>' +
-'<button class="thCard" data-th="fht"><div class="thPrev" style="background:radial-gradient(80% 50% at 80% 0%,rgba(120,150,175,.35),transparent 65%),linear-gradient(165deg,#2c3237,#15181b);border-color:#2a2e33"><div class="hb" style="background:rgba(0,0,0,.45);color:#fff"><span class="wmFH" style="font-size:11px">FITHUB</span></div><div class="g"><i class="w" style="background:#fff"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i><i style="background:rgba(18,20,22,.6);border-color:#2a2e33"></i></div></div><b>FitHub · графит</b><small>Серая, хай-тек</small></button>' +
+'<div class="setLbl" style="margin-top:4px">ТЕМА ПРИЛОЖЕНИЯ</div>' +
+'<div class="thGrp">Общая</div><div class="thCards">' +
+thCard('classic', 'Классическая', 'Просто, без логотипов', '#f7f5fa', 'background:#45335a', '<i style="width:50px;height:6px;border-radius:3px;background:rgba(255,255,255,.8)"></i>', '#45335a', '#fff', '#e7e3ee') +
+'</div><div class="thGrp"><span style="width:18px;height:18px;display:flex;color:#45335a">' + lotus(3) + '</span>Белый Лотос</div><div class="thCards">' +
+thCard('lotus', 'Светлая', 'Классика клуба', '#f7f5fa', 'background:#fff;border-bottom:1px solid #e7e3ee;color:#45335a', LH('#45335a'), '#45335a', '#fff', '#e7e3ee') +
+thCard('lsa', 'Лавандовый рассвет', 'Светлая с переливом', TH.lsa.bg, 'background:rgba(255,255,255,.55);color:#45335a', LH('#45335a'), 'linear-gradient(120deg,#5b3f7e,#a05a8f)', 'rgba(255,255,255,.65)', 'rgba(255,255,255,.9)') +
+thCard('lsb', 'Аметистовая ночь', 'Тёмная с золотом', TH.lsb.bg, 'background:rgba(22,16,31,.6);color:#e8c98a', LH('#f3eefa'), 'linear-gradient(120deg,#e8c98a,#d9a3c4)', 'rgba(30,22,42,.6)', 'rgba(255,255,255,.1)') +
+thCard('lsc', 'Жемчуг', 'Перламутровая', TH.lsc.bg, 'background:rgba(255,255,255,.55);color:#45335a', LH('#45335a'), 'linear-gradient(120deg,#7e6bb8,#5aa39d 60%,#c98d7a)', 'rgba(255,255,255,.65)', 'rgba(255,255,255,.9)') +
+'</div><div class="thGrp"><span class="fhC wmFH" style="width:20px;height:20px;font-size:8px;border-width:1px">FH</span>FitHub</div><div class="thCards">' +
+thCard('fhg', 'Сияние', 'Тёмная с зелёным', TH.fhg.bg, 'background:rgba(0,0,0,.45);color:#fff', '<span class="wmFH" style="font-size:11px">FITHUB</span>', '#fff', 'rgba(18,20,22,.6)', '#2a2e33') +
+thCard('fht', 'Графит', 'Серая, хай-тек', TH.fht.bg, 'background:rgba(0,0,0,.45);color:#fff', '<span class="wmFH" style="font-size:11px">FITHUB</span>', '#fff', 'rgba(18,20,22,.6)', '#2a2e33') +
 '</div><div class="soon"><b style="color:var(--ink)">Новые темы</b> — появятся позже</div>' +
 '<div class="setLbl">ФОН</div><div class="setRow" style="opacity:.6"><div style="width:48px;height:48px;border-radius:12px;background:#efe8f7;flex:none"></div><div><b style="font-size:14px">Своя фотография на фон</b><div class="muted" style="font-size:12px">Скоро</div></div></div>' +
 '<div class="setLbl">АККАУНТ</div><div class="setRow"><div class="bigAv js-av" style="width:48px;height:48px;font-size:20px;flex:none"></div><div style="flex:1"><b>' + NAME + '</b><div class="muted js-sub2" style="font-size:12px">Тренер</div></div><button class="btn sm" data-a="photo">Сменить фото</button></div>' +
@@ -165,7 +199,7 @@ igRow() + '<button class="btn w" data-a="out" style="margin-top:10px;color:var(-
 [acc, set].forEach(function (s) {
 s.addEventListener('click', function (e) {
 var b = e.target.closest('[data-a],[data-th]'); if (!b) return;
-if (b.dataset.th) { ls('theme', b.dataset.th); applyTheme(); toast('Тема: ' + ({ classic: 'Классическая', lotus: 'Белый Лотос', fhg: 'FitHub · сияние', fht: 'FitHub · графит' })[b.dataset.th]); return; }
+if (b.dataset.th) { ls('theme', b.dataset.th); applyTheme(); toast('Тема: ' + TH[b.dataset.th].n); return; }
 var a = b.dataset.a;
 if (a === 'photo') pickPhoto(); else if (a === 'delph') delPhoto(); else if (a === 'out') { s.classList.remove('on'); logout(); }
 });
